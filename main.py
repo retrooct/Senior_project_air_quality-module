@@ -3,24 +3,20 @@
 
 import time
 
-from sensor import SGP41Sensor, PMS5003Sensor
+from sensor import (
+    SGP41Sensor,
+    PMS5003Sensor,
+    read_temperature_c
+)
 from inference import calculate_index
 from database import save_reading
 
 
 # ==========================================
-# SENSOR INITIALIZATION
+# CONFIGURATION
 # ==========================================
 
-print("Initializing sensors...")
-
-sgp41 = SGP41Sensor()
-pms5003 = PMS5003Sensor()
-
-sgp41.start()
-
-print("Sensors initialized")
-print("Press Ctrl+C to stop\n")
+READ_INTERVAL = 5
 
 
 # ==========================================
@@ -31,7 +27,79 @@ def format_value(value, decimals=2):
     if value is None:
         return "Not available"
 
-    return f"{value:.{decimals}f}"
+    if isinstance(value, (int, float)):
+        return f"{value:.{decimals}f}"
+
+    return str(value)
+
+
+# ==========================================
+# FALLBACK INFERENCE RESULTS
+# ==========================================
+
+def unavailable_result():
+    """
+    Used when pollution measurements are
+    unavailable or inference fails.
+
+    Missing data must not be classified
+    as clean or safe air.
+    """
+
+    return {
+        "pm25_aqi": None,
+        "pm25_aqi_category": "Unavailable",
+
+        "voc_state": "Unavailable",
+        "nox_state": "Unavailable",
+
+        "smoke_score": None,
+        "dust_score": None,
+        "urban_pollution_score": None,
+
+        "general_danger_score": None,
+        "danger_level": "Unknown",
+
+        "event": "Insufficient Data",
+
+        "results": [
+            "Insufficient sensor data for pollution classification."
+        ]
+    }
+
+
+# ==========================================
+# SENSOR INITIALIZATION
+# ==========================================
+
+print("Initializing sensors...", flush=True)
+
+sgp41 = None
+pms5003 = None
+
+# Initialize SGP41
+try:
+    sgp41 = SGP41Sensor()
+    sgp41.start()
+    print("SGP41 initialized")
+
+except Exception as error:
+    print("SGP41 initialization failed:", error)
+    sgp41 = None
+
+
+# Initialize PMS5003
+try:
+    pms5003 = PMS5003Sensor()
+    print("PMS5003 initialized")
+
+except Exception as error:
+    print("PMS5003 initialization failed:", error)
+    pms5003 = None
+
+
+print("Sensor initialization complete")
+print("Starting monitoring loop...\n")
 
 
 # ==========================================
@@ -42,74 +110,133 @@ try:
 
     while True:
 
-        # ----------------------------------
-        # Temperature and humidity
-        # ----------------------------------
+        # ==================================
+        # TEMPERATURE AND HUMIDITY
+        # ==================================
 
-        # Replace these when a real sensor
-        # is connected.
         temperature_c = None
         humidity = None
 
-        # ----------------------------------
-        # PMS5003 measurements
-        # ----------------------------------
-
         try:
-            pm_data = pms5003.read()
-
-            pm1_0 = pm_data["pm1_0"]
-            pm2_5 = pm_data["pm2_5"]
-            pm10 = pm_data["pm10"]
+            temperature_c = read_temperature_c()
 
         except Exception as error:
-            print("PMS5003 reading failed:", error)
-            time.sleep(5)
-            continue
+            print("DS18B20 reading failed:", error)
 
-        # ----------------------------------
-        # SGP41 measurements
-        # ----------------------------------
 
-        gas_data = sgp41.read()
+        # ==================================
+        # PMS5003 PARTICULATE MEASUREMENTS
+        # ==================================
 
-        if gas_data is None:
+        pm1_0 = None
+        pm2_5 = None
+        pm10 = None
 
-            raw_voc = None
-            raw_nox = None
-            voc_index = None
-            nox_index = None
+        if pms5003 is not None:
 
-            if sgp41.error:
-                print("SGP41 error:", sgp41.error)
-            else:
-                print("SGP41 conditioning...")
+            try:
+                pm_data = pms5003.read()
+
+                pm1_0 = pm_data["pm1_0"]
+                pm2_5 = pm_data["pm2_5"]
+                pm10 = pm_data["pm10"]
+
+            except Exception as error:
+                print("PMS5003 reading failed:", error)
 
         else:
+            print("PMS5003 unavailable")
 
-            raw_voc = gas_data["raw_voc"]
-            raw_nox = gas_data["raw_nox"]
 
-            voc_index = gas_data["voc_index"]
-            nox_index = gas_data["nox_index"]
+        # ==================================
+        # SGP41 VOC / NOx MEASUREMENTS
+        # ==================================
 
-        # ----------------------------------
-        # Run inference model
-        # ----------------------------------
+        raw_voc = None
+        raw_nox = None
 
-        result = calculate_index(
-            temperature_c=temperature_c,
-            humidity=humidity,
-            pm1_0=pm1_0,
-            pm2_5=pm2_5,
-            pm10=pm10,
-            voc_index=voc_index,
-            nox_index=nox_index
+        voc_index = None
+        nox_index = None
+
+        if sgp41 is not None:
+
+            try:
+                gas_data = sgp41.read()
+
+                if gas_data is None:
+
+                    if sgp41.error is not None:
+                        print(
+                            "SGP41 error:",
+                            sgp41.error
+                        )
+
+                    else:
+                        print("SGP41 conditioning...")
+
+                else:
+
+                    raw_voc = gas_data["raw_voc"]
+                    raw_nox = gas_data["raw_nox"]
+
+                    voc_index = gas_data["voc_index"]
+                    nox_index = gas_data["nox_index"]
+
+            except Exception as error:
+                print("SGP41 reading failed:", error)
+
+        else:
+            print("SGP41 unavailable")
+
+
+        # ==================================
+        # ENVIRONMENTAL INFERENCE
+        # ==================================
+
+        pm_available = all(
+            value is not None
+            for value in (
+                pm1_0,
+                pm2_5,
+                pm10
+            )
         )
 
-        # ----------------------------------
-        # Display measurements
-        # ----------------------------------
+        result = unavailable_result()
+
+        if pm_available:
+
+            try:
+                result = calculate_index(
+                    temperature_c=temperature_c,
+                    humidity=humidity,
+
+                    pm1_0=pm1_0,
+                    pm2_5=pm2_5,
+                    pm10=pm10,
+
+                    voc_index=voc_index,
+                    nox_index=nox_index
+                )
+
+            except Exception as error:
+                print(
+                    "Inference calculation failed:",
+                    error
+                )
+
+                result = unavailable_result()
+
+        else:
+            print(
+                "Inference unavailable: "
+                "missing particulate measurements"
+            )
+
+
+        # ==================================
+        # DISPLAY SENSOR MEASUREMENTS
+        # ==================================
 
         print("======================================")
         print("LOCAL ENVIRONMENTAL ASSESSMENT")
@@ -127,21 +254,36 @@ try:
             "%"
         )
 
-        print(f"PM1.0:  {pm1_0:.2f} ug/m3")
-        print(f"PM2.5:  {pm2_5:.2f} ug/m3")
-        print(f"PM10:   {pm10:.2f} ug/m3")
+        print(
+            "PM1.0:",
+            format_value(pm1_0),
+            "ug/m3"
+        )
+
+        print(
+            "PM2.5:",
+            format_value(pm2_5),
+            "ug/m3"
+        )
+
+        print(
+            "PM10:",
+            format_value(pm10),
+            "ug/m3"
+        )
 
         print()
 
-        # ----------------------------------
-        # AQI-like assessment
-        # ----------------------------------
+
+        # ==================================
+        # PM2.5 AQI-LIKE ASSESSMENT
+        # ==================================
 
         print("PM2.5 AQI-LIKE ASSESSMENT")
 
         print(
             "AQI-like value:",
-            result["pm25_aqi"]
+            format_value(result["pm25_aqi"], 0)
         )
 
         print(
@@ -151,9 +293,10 @@ try:
 
         print()
 
-        # ----------------------------------
-        # VOC / NOx assessment
-        # ----------------------------------
+
+        # ==================================
+        # VOC / NOx ASSESSMENT
+        # ==================================
 
         print("GAS SENSOR ASSESSMENT")
 
@@ -191,30 +334,35 @@ try:
 
         print()
 
-        # ----------------------------------
-        # Inference assessment
-        # ----------------------------------
+
+        # ==================================
+        # ENVIRONMENTAL INFERENCE RESULTS
+        # ==================================
 
         print("ENVIRONMENTAL INFERENCE")
 
         print(
             "Smoke score:",
-            result["smoke_score"]
+            format_value(result["smoke_score"], 0)
         )
 
         print(
             "Dust score:",
-            result["dust_score"]
+            format_value(result["dust_score"], 0)
         )
 
         print(
-            "Urban score:",
-            result["urban_pollution_score"]
+            "Urban pollution score:",
+            format_value(
+                result["urban_pollution_score"], 0
+            )
         )
 
         print(
             "General danger score:",
-            result["general_danger_score"]
+            format_value(
+                result["general_danger_score"], 0
+            )
         )
 
         print(
@@ -229,9 +377,10 @@ try:
 
         print()
 
-        # ----------------------------------
-        # Explanation messages
-        # ----------------------------------
+
+        # ==================================
+        # EXPLANATION MESSAGES
+        # ==================================
 
         print("REASONING RESULTS")
 
@@ -241,9 +390,10 @@ try:
         print("======================================")
         print()
 
-        # ----------------------------------
-        # Prepare sensor data
-        # ----------------------------------
+
+        # ==================================
+        # PREPARE SENSOR DATA
+        # ==================================
 
         sensor_data = {
             "temperature_c": temperature_c,
@@ -260,28 +410,43 @@ try:
             "nox_index": nox_index
         }
 
-        # ----------------------------------
-        # Save to InfluxDB
-        # ----------------------------------
 
-        saved = save_reading(
-            sensor_data,
-            result
-        )
+        # ==================================
+        # DATABASE UPLOAD
+        # ==================================
 
-        if saved:
-            print("Database update successful")
-        else:
-            print("Database update failed")
+        try:
+
+            saved = save_reading(
+                sensor_data,
+                result
+            )
+
+            if saved:
+                print("Database update successful")
+
+            else:
+                print("Database update failed")
+
+        except Exception as error:
+            print(
+                "Database upload error:",
+                error
+            )
 
         print()
 
-        # ----------------------------------
-        # Wait five seconds
-        # ----------------------------------
 
-        time.sleep(5)
+        # ==================================
+        # WAIT FOR NEXT READING
+        # ==================================
 
+        time.sleep(READ_INTERVAL)
+
+
+# ==========================================
+# SHUTDOWN
+# ==========================================
 
 except KeyboardInterrupt:
 
@@ -290,5 +455,13 @@ except KeyboardInterrupt:
 
 finally:
 
-    sgp41.stop()
-    print("SGP41 sampling stopped")
+    if sgp41 is not None:
+
+        try:
+            sgp41.stop()
+            print("SGP41 sampling stopped")
+
+        except Exception as error:
+            print("SGP41 shutdown error:", error)
+
+    print("Monitoring program stopped")
