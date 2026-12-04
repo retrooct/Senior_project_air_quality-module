@@ -1,8 +1,7 @@
 # Air Quality Monitoring Station
 
-A senior engineering project that combines environmental sensors, data collection, and a dashboard to monitor local air conditions. The project investigates how particulate measurements and gas-sensor indices can support estimates of possible smoke, dust, and urban pollution events.
+A senior engineering project that combines environmental sensors, data collection, and a dashboard to monitor local air conditions. The project investigates how particulate measurements and gas-sensor indices can support estimates of possible smoke, dust, and urban pollution events with the help of software logic & heuristics. 
 
-**Status:** In development. A Raspberry Pi prototype is being developed alongside an ESP32-C6 sensor-node and custom carrier-PCB design. The ESP32 PCB has not yet been documented as fabricated or tested.
 
 ## 1. Project Overview
 
@@ -12,7 +11,7 @@ A senior engineering project that combines environmental sensors, data collectio
 - Display current readings and measurement history in Grafana.
 - Generate understandable explanations for elevated readings.
 - Develop a compact sensor assembly with organized power and signal connections.
-- Improve startup behavior and reliability when network connectivity changes.
+- Improve startup behavior, reliability, and first-time configurations to be close to a serviceable product.
 
 ### 1.2 System Overview
 
@@ -111,11 +110,65 @@ Issues observed during development include dashboard configuration depending on 
 
 Gas-sensor indices should be distinguished from calibrated gas concentrations. This academic prototype is not a certified safety alarm, and its event estimates require validation.
 
-## 6. Team and Individual Contributions
+## 6. Individual Contributions
+
+6.1 My Role and Responsibilities
+
+Role: Team Lead — Sensor Integration, Environmental Inference, and Software Development
+
+As team lead, I coordinated development activities and contributed to the implementation and integration of multiple environmental monitoring subsystems. My primary responsibilities included sensor integration, environmental inference, database configuration, visualization, and system verification.
+
+### Sensor Integration and Software Development
+
+*I designed the connection for the Ds18B20 sensor.
+
+* Integrated PMS5003, SGP41, and DS18B20 sensors into a Raspberry Pi 4 using UART, I²C, and 1-Wire communication by compiling all the programming files into a few main system files.
+
+* Developed Python software for acquiring, validating, and processing environmental measurements.
+
+* Implemented sensor error handling and automatic monitoring startup using Linux systemd.
+
+### Environmental Inference Algorithm
+
+* Developed a rule-based inference model to evaluate possible smoke, dust, and urban pollution conditions.
+
+* Implemented conditional scoring, particulate matter ratios, and environmental danger classifications.
+
+* Generated explanatory assessments based on accumulated pollution scores.
+
+### Cloud Database and Visualization
+
+* Configured InfluxDB for storing environmental measurements and inference results.
+
+* Integrated Grafana to display real-time sensor readings, historical measurements, and environmental assessments.
+
+* Configured environmental alert rules and email notifications.
+
+### Testing and Verification
+
+Conducted UART loopback, I²C detection, and 1-Wire sensor tests to verify hardware communication.
+
+Developed simulated environmental scenarios using dummy_main.py to evaluate inference behavior and data visualization.
+
+Troubleshot sensor communication, software dependencies, and database integration issues.
+
+6.2 Alternative Hardware Development
+
+Designed an alternative ESP32-C6 carrier PCB architecture using KiCad.
+
+Developed a hardware design incorporating shared I²C sensor connections and a dedicated UART particulate matter interface.
+
+Explored a compact sensor-node architecture as an alternative to the Raspberry Pi implementation.
 
 ### 6.1 Team Contributions
 
-This section distinguishes individual work from the overall project. Replace the placeholders with verified responsibilities before publishing.
+* Particulate Matter Sensor: Initial hardware configuration and setup of the PMS5003 sensor.
+
+* VOC/NOx Sensor: Initial hardware configuration and setup of the SGP41 sensor.
+
+ * Enclosure: Design and development of the physical enclosure used to house and protect the monitoring hardware.
+
+My contributions focused primarily on integrating these components into the monitoring software, developing environmental assessments, and implementing the data storage and visualization systems.
 
 | Contributor | Specific contributions |
 |---|---|
