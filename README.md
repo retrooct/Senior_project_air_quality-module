@@ -1,6 +1,6 @@
 # Air Quality Monitoring Station
 
-A senior engineering project that combines environmental sensors, data collection, and a dashboard to monitor local air conditions. The project investigates how particulate measurements and gas-sensor indices can support estimates of possible smoke, dust, and urban pollution events with the help of software logic & heuristics. 
+A senior engineering project that combines environmental sensors, data collection, and a dashboard to monitor local air conditions. The project investigates how particulate measurements and gas-sensor indices can support estimates of possible smoke, dust, and urban pollution events with the help of software inference. Furthermore, provide a proper enclosure that ensure effective and accurate air-quality sensing.
 
 
 ## 1. Project Overview
@@ -12,6 +12,7 @@ A senior engineering project that combines environmental sensors, data collectio
 - Generate understandable explanations for elevated readings.
 - Develop a compact sensor assembly with organized power and signal connections.
 - Improve startup behavior, reliability, and first-time configurations to be close to a serviceable product.
+- 
 
 ### 1.2 System Overview
 
@@ -23,7 +24,6 @@ The proposed node uses a shared I²C bus for compatible environmental sensors an
 
 ### 2.1 Hardware Components
 
-### 2.1 Hardware Components
 
 The project explores two hardware architectures for environmental monitoring. The initial proof of concept uses a Raspberry Pi 4 to collect environmental measurements and process them through Python. An alternative design uses an ESP32-C6 microcontroller with a custom PCB to provide a more compact and dedicated sensor acquisition platform.
 
@@ -69,6 +69,16 @@ The ESP32-C6 PCB represents an alternative hardware development effort. Its impl
 - ESP32 firmware planned for sensor acquisition and communication.
 
 The analysis uses combinations of measurements to suggest possible events. It does not establish the source of pollution from an individual reading.
+
+### 2.3 Files I designed
+- Inference_model.py
+- Start_at_boot.sh
+- database.py
+- main.py
+- temp_sense.py
+- dummy_main.py
+
+Are other files with different names are either derivatives or compilations of other team member files.
 
 ## 3. Alternative Hardware Design: ESP32-C6 and Custom PCB
 
