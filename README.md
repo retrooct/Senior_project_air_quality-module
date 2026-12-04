@@ -24,20 +24,43 @@ The proposed node uses a shared I²C bus for compatible environmental sensors an
 
 ### 2.1 Hardware Components
 
-| Component | Role | Status |
-|---|---|---|
-| Raspberry Pi | Existing prototype platform | In use |
-| ESP32-C6-DevKitC-1 | Planned sensor-node controller | Selected |
-| PMS5003 | PM1.0, PM2.5, and PM10 measurements | Part of project sensor plan |
-| Adafruit SGP41 breakout | VOC and NOx sensing | Part of project sensor plan |
-| DS18B20 | Temperature measurement | Used in the Pi prototype |
-| DHT11 | Humidity and temperature measurement | Used in the Pi prototype |
-| I²C temperature/humidity breakout | Environmental sensing for the revised node | Exact model to be documented |
-| I²C pressure breakout | Atmospheric pressure measurement | Exact model to be documented |
-| Battery pack | Portable power | Model and power budget to be documented |
-| Custom KiCad carrier PCB | ESP sockets, sensor headers, and power distribution | In design |
+### 2.1 Hardware Components
 
-This table includes prototype components and planned revisions; it is not a finalized bill of materials.
+The project explores two hardware architectures for environmental monitoring. The initial proof of concept uses a Raspberry Pi 4 to collect environmental measurements and process them through Python. An alternative design uses an ESP32-C6 microcontroller with a custom PCB to provide a more compact and dedicated sensor acquisition platform.
+
+#### 2.1.1 Raspberry Pi 4 — Proof of Concept
+
+The Raspberry Pi 4 serves as the primary processing platform for the environmental monitoring prototype. It integrates environmental sensors through multiple communication interfaces and supports local data processing, database storage, and visualization.
+
+| Component | Function | Communication |
+|---|---|---|
+| Raspberry Pi 4 | Central processing, sensor acquisition, and environmental inference | GPIO |
+| PMS5003 | Measures PM1.0, PM2.5, and PM10 particulate matter concentrations | UART |
+| SGP41 | Measures raw VOC and NOx signals for relative gas-index calculations | I²C |
+| DS18B20 | Measures ambient temperature | 1-Wire |
+| PiPower 5 HAT | Provides battery backup and power management | Raspberry Pi GPIO / power interface |
+
+The Raspberry Pi implementation demonstrates the feasibility of integrating multiple sensors into a unified monitoring system. Measurements are processed using Python and stored in InfluxDB for visualization through Grafana.
+
+#### 2.1.2 ESP32-C6 — Custom PCB Alternative
+
+An alternative hardware design was developed around the ESP32-C6 microcontroller and a custom carrier PCB using KiCad. This approach aims to consolidate sensor connections, reduce external wiring, and provide better power management and usage.
+
+| Component | Function | Communication | Status |
+|---|---|---|---|
+| ESP32-C6-DevKitC-1 | Microcontroller responsible for sensor acquisition and communication | GPIO / Wi-Fi | Selected |
+| PMS5003 | Measures PM1.0, PM2.5, and PM10 particulate matter concentrations | UART | Planned integration |
+| SGP41 | Measures raw VOC and NOx signals | I²C | Planned integration |
+| I²C Temperature/Humidity Sensor | Measures ambient temperature and relative humidity to support environmental assessment and gas-sensor compensation | I²C | Planned integration |
+| Barometric Pressure Sensor (Optional) | Measures atmospheric pressure to provide additional environmental context | I²C | Proposed enhancement |
+| Custom Carrier PCB | Provides sensor connectors, electrical connections, and power distribution | PCB traces | In design |
+| Battery and Power Regulation | Supplies power for the microcontroller and sensors | Power circuitry | To be finalized |
+
+The ESP32-C6 architecture uses a shared I²C bus for compatible environmental sensors and a separate UART interface for the PMS5003. The custom PCB provides dedicated connectors for each sensor to simplify hardware assembly and improve connection organization.
+
+Unlike the Raspberry Pi implementation, the ESP32-C6 design focuses primarily on sensor acquisition and communication. Environmental inference, database storage, and visualization could remain on a separate processing system.
+
+The ESP32-C6 PCB represents an alternative hardware development effort. Its implementation and verification status should be distinguished from the working Raspberry Pi prototype.
 
 ### 2.2 Software Architecture and Environmental Analysis
 
@@ -52,7 +75,7 @@ The analysis uses combinations of measurements to suggest possible events. It do
 
 ### 3.1 PCB Architecture
 
-The carrier PCB is designed around the complete ESP32-C6 development board plugged into female sockets. Planned connections include three shared I²C headers and a separate PM-sensor UART header.
+The carrier PCB is designed around the complete ESP32-C6 development board plugged into female sockets. Planned connections include three shared I²C headers and a separate PM-sensor UART header. Also, a connector a battery pack.
 
 ### 3.2 Design Verification Requirements
 
