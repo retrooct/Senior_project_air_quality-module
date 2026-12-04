@@ -12,7 +12,7 @@ A senior engineering project that combines environmental sensors, data collectio
 - Generate understandable explanations for elevated readings.
 - Develop a compact sensor assembly with organized power and signal connections.
 - Improve startup behavior, reliability, and first-time configurations to be close to a serviceable product.
-- 
+- Design an CAD enclosure that houses the hardware to ensure proper and effective airflow for environmental sensing.
 
 ### 1.2 System Overview
 
