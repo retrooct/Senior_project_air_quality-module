@@ -50,7 +50,9 @@ An alternative hardware design was developed around the ESP32-C6 microcontroller
 | ESP32-C6-DevKitC-1 | Microcontroller responsible for sensor acquisition and communication | GPIO / Wi-Fi | Selected |
 | PMS5003 | Measures PM1.0, PM2.5, and PM10 particulate matter concentrations | UART | Planned integration |
 | SGP41 | Measures raw VOC and NOx signals | I²C | Planned integration |
-| I²C Temperature/Humidity Sensor | Measures ambient temperature and relative humidity to support environmental assessment and gas-sensor compensation | I²C | Planned integration |
+| SHT41 | Measures ambient temperature and relative humidity to support environmental assessment and gas-sensor compensation | I²C | Planned integration |
+|NO2 | Sensor	Measures nitrogen dioxide to support combustion-pollution and smog assessments |	Analog/ADC or digital module|	Proposed addition |
+| CO | Sensor	Measures carbon monoxide to identify combustion-related pollution |	Analog/ADC or digital module |	Proposed addition |
 | Barometric Pressure Sensor (Optional) | Measures atmospheric pressure to provide additional environmental context | I²C | Proposed enhancement |
 | Custom Carrier PCB | Provides sensor connectors, electrical connections, and power distribution | PCB traces | In design |
 | Battery and Power Regulation | Supplies power for the microcontroller and sensors | Power circuitry | To be finalized |
