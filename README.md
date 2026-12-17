@@ -184,8 +184,8 @@ My contributions focused primarily on integrating these components into the moni
 
 | Contributor | Specific contributions |
 |---|---|
-| Humza Rana | [List the hardware, software, analysis, testing, and documentation work you personally completed.] |
-| [Team member] | [List that person's contributions.] |
+| Humza Rana | |
+| | |
 
 ### 6.2 Repository Scope
 
